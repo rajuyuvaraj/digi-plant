@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DG Planet — Gift a World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07060f;--bg2:#0f0d1e;--gold:#c8a45a;--gold-l:#e8c97a;--white:#f0ece6;--muted:rgba(240,236,230,0.42);--surf:rgba(255,255,255,0.035);--border:rgba(255,255,255,0.07);--border-gold:rgba(200,164,90,0.26)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--white)}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.frost-bg{position:fixed;inset:0;z-index:0;pointer-events:none;filter:url(#frost);opacity:0.015}
+.app{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column}
+
+/* ── NAV ── */
+nav{display:flex;justify-content:space-between;align-items:center;padding:16px 44px;border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:500;letter-spacing:.1em}
+.logo em{font-style:italic;color:var(--gold-l)}
+.step-track{display:flex;gap:10px;align-items:center}
+.sdot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.12);transition:all .3s}
+.sdot.active{background:var(--gold);box-shadow:0 0 10px rgba(232,201,122,.55)}
+.sdot.done{background:var(--gold);opacity:.38}
+.nav-r{width:100px;display:flex;justify-content:flex-end}
+.back-btn{background:transparent;border:none;color:var(--muted);font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.06em;display:flex;align-items:center;gap:4px;cursor:pointer;transition:color .2s}
+.back-btn:hover{color:var(--white)}
+
+/* ── SCREENS ── */
+.screen{display:none;flex:1;min-height:0}
+.screen.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.screen.active{animation:fadeUp .35s ease forwards}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 26px;border:1px solid var(--gold);border-radius:100px;background:transparent;color:var(--white);font-family:'Jost',sans-serif;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .28s;position:relative;overflow:hidden}
+.btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(200,164,90,.18),transparent);opacity:0;transition:opacity .28s}
+.btn:hover{box-shadow:0 0 26px rgba(200,164,90,.28);transform:translateY(-1px)}
+.btn:hover::before{opacity:1}
+.btn-ghost{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border:1px solid var(--border);border-radius:100px;background:transparent;color:var(--muted);font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .22s}
+.btn-ghost:hover{border-color:rgba(255,255,255,.2);color:var(--white)}
+
+/* ════ SCREEN 1 — HERO ════ */
+#s1{flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:40px 20px;text-align:center;overflow-y:auto}
+.hero-globe-wrap{position:relative}
+.globe-halo{position:absolute;inset:-44px;border-radius:50%;background:radial-gradient(circle,rgba(80,140,255,.14) 0%,rgba(140,80,200,.07) 50%,transparent 72%);animation:halo 4s ease-in-out infinite}
+@keyframes halo{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+.hero-title{font-family:'Cormorant Garamond',serif;font-size:clamp(42px,8vw,76px);font-weight:300;line-height:1.08}
+.hero-title em{font-style:italic;color:var(--gold-l)}
+.hero-sub{font-size:14px;font-weight:300;color:var(--muted);letter-spacing:.03em;max-width:360px;line-height:1.75}
+.hero-tags{font-size:22px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+/* ════ SCREEN 2 — DECORATE ════ */
+#s2{flex-direction:row;overflow:hidden;position:relative}
+.globe-col{flex:0 0 370px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px 20px;border-right:1px solid var(--border);flex-shrink:0}
+.globe-label{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+/* Globe wrap — anchor for minimap, tooltip, hint */
+.globe-wrap{position:relative;width:280px;height:280px}
+#buildCanvas{width:280px;height:280px;display:block;border-radius:50%;cursor:crosshair;outline:none;touch-action:none;-webkit-user-select:none;user-select:none}
+#buildCanvas:focus{box-shadow:0 0 0 2px rgba(200,164,90,.45)}
+#buildCanvas.grabbing{cursor:grabbing}
+#buildCanvas.grab{cursor:grab}
+
+/* Minimap */
+#minimap{position:absolute;bottom:6px;left:6px;width:88px;height:44px;border-radius:5px;cursor:pointer;opacity:.82;transition:opacity .2s;border:1px solid rgba(200,164,90,.2)}
+#minimap:hover{opacity:1}
+
+/* Tooltip */
+#tooltip{position:absolute;pointer-events:none;background:#0d0c1d;border:1px solid var(--border-gold);border-radius:8px;padding:7px 11px;font-size:12px;white-space:nowrap;transform:translate(-50%,-130%);transition:opacity .15s;opacity:0;max-width:200px;white-space:normal;text-align:center;z-index:20}
+#tooltip.show{opacity:1}
+#tooltip .tt-name{font-weight:500;font-size:12px;color:var(--white)}
+#tooltip .tt-note{font-size:11px;color:var(--muted);margin-top:3px;font-style:italic}
+
+@keyframes pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+/* Globe hint */
+.globe-hint{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.06em;color:rgba(240,236,230,.3);white-space:nowrap;pointer-events:none;transition:opacity .3s}
+
+/* Controls bar */
+.globe-controls{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:100px;padding:5px 10px}
+.ctrl-btn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;background:transparent;border:none;color:var(--muted);cursor:pointer;border-radius:50%;transition:all .18s;font-size:16px;line-height:1}
+.ctrl-btn:hover{color:var(--white);background:rgba(255,255,255,.07)}
+.ctrl-btn.active{color:var(--gold-l)}
+.ctrl-btn svg{width:14px;height:14px;display:block}
+.ctrl-div{width:1px;height:16px;background:var(--border);margin:0 2px}
+.zoom-val{font-size:11px;color:var(--muted);min-width:34px;text-align:center;font-family:'Jost',sans-serif}
+
+/* Chips */
+.chips-row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:290px;min-height:26px;padding:0 6px}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;background:var(--surf);border:1px solid var(--border);border-radius:100px;font-size:11px;color:var(--muted);cursor:pointer;transition:all .18s}
+.chip:hover{border-color:rgba(255,255,255,.18);color:var(--white)}
+.chip.sel-chip{border-color:var(--gold);color:var(--gold-l)}
+.chips-empty{font-size:11px;color:rgba(240,236,230,.22);font-style:italic}
+
+/* Keyboard hints */
+.kb-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#0d0c1d;border:1px solid var(--border-gold);border-radius:10px;padding:12px 16px;font-size:11px;color:var(--muted);line-height:1.8;pointer-events:none;z-index:30;opacity:0;transition:opacity .3s;text-align:center}
+.kb-hint.show{opacity:1}
+.kb-hint code{color:var(--gold-l);font-family:'Jost',sans-serif}
+
+/* Picker */
+.picker-col{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.picker-inner{flex:1;overflow-y:auto;padding:26px 34px 18px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.07) transparent}
+.picker-title{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:400;margin-bottom:4px}
+.picker-sub{font-size:12px;color:var(--muted);font-weight:300;margin-bottom:18px}
+.cat-pills{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+.pill{padding:6px 14px;border:1px solid var(--border);border-radius:100px;background:transparent;color:var(--muted);font-family:'Jost',sans-serif;font-size:11px;cursor:pointer;transition:all .18s}
+.pill.on{border-color:var(--gold);color:var(--gold);background:rgba(200,164,90,.08)}
+.pill:not(.on):hover{border-color:rgba(255,255,255,.18);color:var(--white)}
+.elem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.ecard{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px;border:1px solid var(--border);border-radius:11px;background:var(--surf);cursor:pointer;transition:all .18s;position:relative;user-select:none}
+.ecard:hover{border-color:rgba(255,255,255,.14);transform:translateY(-1px)}
+.ecard.active-pick{border-color:var(--gold);background:rgba(200,164,90,.1);box-shadow:0 0 16px rgba(200,164,90,.16)}
+.ecard.active-pick::after{content:'●';position:absolute;top:5px;right:7px;font-size:7px;color:var(--gold)}
+.ecard-icon{font-size:24px;line-height:1}
+.ecard-name{font-size:10px;color:var(--muted);text-align:center}
+.picker-footer{padding:14px 34px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.count-lbl{font-size:11px;color:var(--muted)}
+.count-lbl b{color:var(--gold-l);font-weight:500}
+
+/* Editor panel */
+#editorPanel{position:absolute;top:0;right:0;bottom:0;width:272px;background:#0d0c1d;border-left:1px solid var(--border-gold);transform:translateX(100%);transition:transform .32s cubic-bezier(.22,1,.36,1);z-index:10;display:flex;flex-direction:column;padding:26px 22px;gap:18px}
+#editorPanel.open{transform:translateX(0)}
+.ep-hd{display:flex;justify-content:space-between;align-items:flex-start}
+.ep-emoji{font-size:38px;line-height:1}
+.ep-close{background:transparent;border:1px solid var(--border);border-radius:100px;color:var(--muted);font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.08em;padding:5px 11px;cursor:pointer;transition:all .2s}
+.ep-close:hover{border-color:rgba(255,255,255,.2);color:var(--white)}
+.ep-name{font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:400;margin-top:-2px}
+.ep-div{height:1px;background:var(--border)}
+.ep-field{display:flex;flex-direction:column;gap:6px}
+.ep-lbl{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.ep-row{display:flex;align-items:center;gap:9px}
+.ep-range{flex:1;-webkit-appearance:none;appearance:none;height:3px;border-radius:2px;background:rgba(255,255,255,.12);outline:none;cursor:pointer}
+.ep-range::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--gold);cursor:pointer}
+.ep-val{font-size:11px;color:var(--gold-l);min-width:30px;text-align:right}
+.ep-textarea{background:var(--surf);border:1px solid var(--border);border-radius:8px;color:var(--white);font-family:'Cormorant Garamond',serif;font-size:13px;font-style:italic;padding:9px 11px;resize:none;height:76px;outline:none;transition:border-color .2s;width:100%}
+.ep-textarea:focus{border-color:rgba(200,164,90,.35)}
+.ep-textarea::placeholder{color:rgba(240,236,230,.18)}
+.ep-delete{display:flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid rgba(255,80,80,.25);border-radius:100px;background:transparent;color:rgba(255,140,140,.65);font-family:'Jost',sans-serif;font-size:11px;cursor:pointer;transition:all .2s;margin-top:auto}
+.ep-delete:hover{border-color:rgba(255,80,80,.5);color:#ff9090}
+
+/* ════ SCREEN 3 — MESSAGE ════ */
+#s3{flex-direction:column;align-items:center;justify-content:center;padding:46px 40px;overflow-y:auto}
+.msg-wrap{display:flex;gap:52px;align-items:flex-start;max-width:800px;width:100%}
+.msg-globe-col{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:11px}
+#msgCanvas{width:130px;height:130px;display:block;border-radius:50%}
+.msg-prev-elems{font-size:14px;text-align:center;max-width:150px;line-height:1.9}
+.msg-form{flex:1;display:flex;flex-direction:column;gap:18px}
+.form-title{font-family:'Cormorant Garamond',serif;font-size:27px;font-weight:400}
+.form-sub{font-size:12px;color:var(--muted);font-weight:300;margin-top:2px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field-lbl{font-size:9px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.field-in{padding:11px 14px;background:var(--surf);border:1px solid var(--border);border-radius:9px;color:var(--white);font-family:'Jost',sans-serif;font-size:13px;font-weight:300;outline:none;transition:border-color .2s}
+.field-in:focus{border-color:rgba(200,164,90,.35)}
+.field-in::placeholder{color:rgba(240,236,230,.2)}
+textarea.field-in{resize:vertical;min-height:100px;font-family:'Cormorant Garamond',serif;font-size:15px;line-height:1.65}
+.mood-row{display:flex;gap:8px}
+.mood-btn{padding:6px 14px;border:1px solid var(--border);border-radius:100px;background:transparent;color:var(--muted);font-family:'Jost',sans-serif;font-size:11px;cursor:pointer;transition:all .18s}
+.mood-btn.on{border-color:var(--gold);color:var(--gold);background:rgba(200,164,90,.08)}
+
+/* ════ SCREEN 4 — PREVIEW ════ */
+#s4{flex-direction:column;align-items:center;justify-content:center;padding:38px;gap:22px;overflow-y:auto}
+.prev-eyebrow{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.gift-card{max-width:440px;width:100%;border:1px solid rgba(200,164,90,0.2);border-radius:22px;background:rgba(10,15,25,0.85);padding:36px 34px;display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;overflow:hidden}
+.gift-card::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:55%;height:1px;background:linear-gradient(90deg,transparent,rgba(200,164,90,.5),transparent)}
+#prevCanvas{width:150px;height:150px;display:block;border-radius:50%}
+.prev-elems{font-size:18px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;min-height:24px}
+.card-div{width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent)}
+.prev-to{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.prev-name{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:400;font-style:italic;color:var(--gold-l);min-height:38px}
+.prev-msg{font-family:'Cormorant Garamond',serif;font-size:14px;font-weight:300;font-style:italic;line-height:1.75;text-align:center;color:rgba(240,236,230,.82);max-width:320px}
+.share-box{display:flex;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--border);border-radius:9px;padding:9px 13px;max-width:440px;width:100%}
+.share-url{flex:1;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copy-btn{background:transparent;border:1px solid var(--border-gold);border-radius:6px;color:var(--gold);font-family:'Jost',sans-serif;font-size:10px;padding:5px 11px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.copy-btn:hover{background:rgba(200,164,90,.1)}
+.copy-btn.copied{color:#7de08a;border-color:rgba(125,224,138,.3)}
+.prev-actions{display:flex;gap:12px}
+
+/* Received view */
+#received{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:40px;text-align:center;background:var(--bg)}
+#received.show{display:flex}
+.recv-card{max-width:460px;width:100%;border:1px solid rgba(200,164,90,0.2);border-radius:22px;background:rgba(10,15,25,0.85);padding:40px 36px;display:flex;flex-direction:column;align-items:center;gap:18px;position:relative;overflow:hidden}
+.recv-card::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:55%;height:1px;background:linear-gradient(90deg,transparent,rgba(200,164,90,.5),transparent)}
+#recvCanvas{width:180px;height:180px;display:block;border-radius:50%;cursor:grab;touch-action:none;outline:none}
+#recvCanvas.grabbing{cursor:grabbing}
+#recvCanvas:focus{box-shadow:0 0 0 2px rgba(200,164,90,.35)}
+.recv-elems{font-size:20px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.recv-div{width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent)}
+.recv-to{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.recv-name{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:300;font-style:italic;color:var(--gold-l)}
+.recv-msg{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:300;font-style:italic;line-height:1.75;color:rgba(240,236,230,.85);max-width:340px}
+
+/* ── MOODS ── */
+.mood-warm .recv-name, .mood-warm .prev-name { background: linear-gradient(135deg, var(--gold), var(--gold-l)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.mood-warm .recv-msg, .mood-warm .prev-msg { font-style: italic; }
+.mood-playful { border: 2px dotted #ff79c6 !important; }
+.mood-playful .recv-name, .mood-playful .prev-name { font-weight: 800; color: #ff79c6; }
+.mood-poetic { border-color: #6272a4 !important; box-shadow: 0 0 20px rgba(98, 114, 164, 0.5); }
+.mood-poetic .recv-name, .mood-poetic .prev-name { color: #bd93f9; text-shadow: 0 0 8px rgba(189,147,249,0.6); }
+
+/* Confetti */
+.cp{position:fixed;pointer-events:none;z-index:9999;border-radius:2px;opacity:.9}
+
+/* Reaction Bar */
+.reaction-bar{margin-top:-14px;display:flex;flex-direction:column;align-items:center;gap:8px;animation:fadeUp .6s ease forwards;animation-delay:2.5s;opacity:0}
+.rb-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.rb-row{display:flex;gap:6px;padding:6px;background:rgba(255,255,255,.02);border:1px solid var(--border-gold);border-radius:100px}
+.rb-btn{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(200,164,90,.5);color:var(--white);font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;padding:0}
+.rb-btn:hover{background:rgba(200,164,90,.15);transform:translateY(-2px)}
+.rb-btn:disabled{opacity:.5;cursor:auto;transform:none;background:rgba(255,255,255,.02);border-color:var(--border)}
+.rb-msg{font-size:11px;color:var(--gold-l);font-style:italic;display:none}
+
+/* Responsive */
+@media(max-width:767px) {
+  #editorPanel {
+    top: auto; right: 0; bottom: 0; left: 0; width: 100%; border-left: none; border-top: 1px solid var(--border-gold); transform: translateY(100%); max-height: 50vh; padding-top: 30px;
+  }
+  #editorPanel.open { transform: translateY(0); }
+  #editorPanel::before { content: ''; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 40px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 4px; }
+}
+@media(max-width:820px){
+  #s2{flex-direction:column}
+  .globe-col{flex:0 0 auto;border-right:none;border-bottom:1px solid var(--border);padding:18px}
+  .globe-wrap{width:240px;height:240px}
+  #buildCanvas{width:240px;height:240px}
+  .elem-grid{grid-template-columns:repeat(3,1fr)}
+  nav{padding:14px 20px}
+  .picker-inner{padding:22px 18px 14px}
+  .picker-footer{padding:12px 18px}
+  .msg-wrap{flex-direction:column;align-items:center;gap:24px}
+}
+@media(prefers-reduced-motion:reduce){
+  .screen.active,.globe-halo,#buildCanvas{animation:none!important;transition:none!important}
+}
+  /* Shake hint pulse */
+  #shakeHint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:60px;pointer-events:none;opacity:0;z-index:30;user-select:none}
+  @keyframes shakePulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:0}20%,80%{opacity:.7}50%{transform:translate(-50%,-50%) scale(1.15);opacity:.9}}
+  .hint-pulse{animation:shakePulse 1.5s ease-in-out 2}
+</style>
+</head>
+<body>
+<svg style="display:none;"><filter id="frost"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="3" stitchTiles="stitch"/></filter></svg>
+<div class="frost-bg"></div>
+<canvas id="stars"></canvas>
+
+<!-- RECEIVED VIEW -->
+<div id="received" aria-label="Planet received">
+  <div class="recv-card" id="recvCard">
+    <div id="shakeHint">🤝</div>
+    <canvas id="recvCanvas" width="240" height="240" role="img" aria-label="Interactive received globe. Click to shake." tabindex="0"></canvas>
+    <div class="recv-elems" id="recvElems" aria-label="Globe elements"></div>
+    <div class="recv-div"></div>
+    <div class="recv-to">A world built for</div>
+    <div class="recv-name" id="recvName"></div>
+    <div class="recv-msg" id="recvMsg"></div>
+    <div id="recvFrom" style="font-size:11px;color:var(--muted);letter-spacing:.05em"></div>
+  </div>
+  <div class="reaction-bar" id="reactionBar">
+    <div class="rb-label" id="rbLabel">Leave your reaction ✦</div>
+    <div class="rb-row" id="rbBtns">
+      <button class="rb-btn" onclick="addReaction('💙')">💙</button>
+      <button class="rb-btn" onclick="addReaction('🥹')">🥹</button>
+      <button class="rb-btn" onclick="addReaction('🌟')">🌟</button>
+      <button class="rb-btn" onclick="addReaction('🫶')">🫶</button>
+      <button class="rb-btn" onclick="addReaction('😭')">😭</button>
+      <button class="rb-btn" onclick="addReaction('✨')">✨</button>
+    </div>
+    <div class="rb-msg" id="rbMsg"></div>
+  </div>
+  <button class="btn" onclick="startFresh()">Create Your Own Planet <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M7.5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<!-- APP -->
+<div class="app" id="appShell">
+  <nav>
+    <div class="logo">DG <em>Planet</em></div>
+    <div class="step-track"><div class="sdot active" id="d1"></div><div class="sdot" id="d2"></div><div class="sdot" id="d3"></div><div class="sdot" id="d4"></div></div>
+    <div class="nav-r"><button class="back-btn" id="backBtn" style="display:none" onclick="goBack()"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8.5 2L4 6.5l4.5 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Back</button></div>
+  </nav>
+
+  <!-- S1: HERO -->
+  <div class="screen active" id="s1" role="main">
+    <div class="hero-globe-wrap"><div class="globe-halo"></div><canvas id="heroCanvas" width="300" height="300" style="display:block;border-radius:50%;width:260px;height:260px" aria-hidden="true"></canvas></div>
+    <h1 class="hero-title">Gift a <em>World</em><br>to Someone<br>You Love</h1>
+    <p class="hero-sub">Place flowers, creatures &amp; wonders exactly where you want them — then send with words from the heart.</p>
+    <div class="hero-tags" aria-hidden="true">🌸 🏡 🦋 🌿 ✨ 🐬 🌻 🔮</div>
+    <button class="btn" onclick="goto(2)">Begin Creating <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M7.5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+
+  <!-- S2: DECORATE -->
+  <div class="screen" id="s2">
+    <div class="globe-col">
+      <div class="globe-label">Your Planet</div>
+      <div class="globe-wrap" id="globeWrap">
+        <canvas id="buildCanvas" width="560" height="560"
+          role="img" aria-label="Interactive snow globe"
+          tabindex="0"></canvas>
+        <div id="tooltip" role="tooltip"><div class="tt-name" id="ttName"></div><div class="tt-note" id="ttNote"></div></div>
+        <div class="globe-hint" id="globeHint">Select an element to place</div>
+        <div id="globeEmptyHint" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;color:rgba(200,164,90,0.8);pointer-events:none;z-index:5;text-align:center;animation: pulse 2s infinite;">✨ Tap a category, then click the globe to place</div>
+        <div class="kb-hint" id="kbHint">
+          <div>Space — shake globe &nbsp; Click — place element</div>
+          <div>Tab — cycle elements &nbsp; Enter — edit</div>
+          <div>Delete — remove element</div>
+        </div>
+      </div>
+      <!-- Globe controls -->
+      <div class="globe-controls" role="toolbar" aria-label="Globe controls">
+        <button class="ctrl-btn" onclick="adjustZoom(-0.15)" title="Zoom out (-)" aria-label="Zoom out" style="font-size:18px;font-weight:300;padding-bottom:2px">−</button>
+        <span class="zoom-val" id="zoomVal" aria-live="polite" aria-label="Zoom level">1.0×</span>
+        <button class="ctrl-btn" onclick="adjustZoom(0.15)" title="Zoom in (+)" aria-label="Zoom in" style="font-size:16px;font-weight:300">+</button>
+        <div class="ctrl-div"></div>
+        <button class="ctrl-btn" onclick="takeScreenshot()" title="Export image" aria-label="Export planet as image">
+          <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="12" height="9" rx="1.5"/><circle cx="7" cy="7.5" r="2.2"/><path d="M4.5 3V2.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5V3"/></svg>
+        </button>
+      </div>
+      <div class="chips-row" id="chips"><span class="chips-empty">Your elements will appear here</span></div>
+      <button class="btn" onclick="goto(3)" style="font-size:11px;padding:10px 22px">Write Your Message <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M7.5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+
+    <div class="picker-col">
+      <div class="picker-inner">
+        <h2 class="picker-title">Decorate Your Globe</h2>
+        <p class="picker-sub">Select an element, then click the globe to place it</p>
+        <div class="cat-pills" id="catPills" role="tablist"></div>
+        <div class="elem-grid" id="elemGrid" role="list"></div>
+      </div>
+      <div class="picker-footer">
+        <div class="count-lbl"><b id="cnt">0</b> elements placed</div>
+        <button class="btn-ghost" id="clearBtn" onclick="clearAll()" style="display:none;font-size:10px;padding:6px 13px">Clear all</button>
+      </div>
+    </div>
+
+    <!-- Editor panel -->
+    <div id="editorPanel" role="dialog" aria-label="Element editor" aria-modal="true">
+      <div class="ep-hd">
+        <div><div class="ep-emoji" id="epEmoji">🌸</div><div class="ep-name" id="epName">Cherry Blossom</div></div>
+        <button class="ep-close" onclick="closeEditor()" aria-label="Close editor">Done</button>
+      </div>
+      <div class="ep-div"></div>
+      <div class="ep-field">
+        <div class="ep-lbl">Scale</div>
+        <div class="ep-row"><input type="range" class="ep-range" id="epScale" min="0.4" max="2.8" step="0.1" value="1" aria-label="Scale" oninput="updateElem('scale',+this.value)"><span class="ep-val" id="epScaleVal">1.0×</span></div>
+      </div>
+      <div class="ep-field">
+        <div class="ep-lbl">Rotation</div>
+        <div class="ep-row"><input type="range" class="ep-range" id="epRot" min="-180" max="180" step="5" value="0" aria-label="Rotation" oninput="updateElem('rotation',+this.value)"><span class="ep-val" id="epRotVal">0°</span></div>
+      </div>
+      <div class="ep-field">
+        <div class="ep-lbl">Note</div>
+        <textarea class="ep-textarea" id="epNote" placeholder="A little secret for this spot…" aria-label="Element note" oninput="updateElem('note',this.value)"></textarea>
+      </div>
+      <button class="ep-delete" onclick="deleteEditing()" aria-label="Remove element from planet">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 3.5h9M5 3.5V2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v1M5.5 5.5v4M7.5 5.5v4M3 3.5l.5 6.5a.5.5 0 0 0 .5.5h5a.5.5 0 0 0 .5-.5l.5-6.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Remove from planet
+      </button>
+    </div>
+  </div>
+
+  <!-- S3: MESSAGE -->
+  <div class="screen" id="s3">
+    <div class="msg-wrap">
+      <div class="msg-globe-col">
+        <canvas id="msgCanvas" width="260" height="260" aria-hidden="true"></canvas>
+        <div class="msg-prev-elems" id="msgElemPrev" aria-live="polite"></div>
+      </div>
+      <div class="msg-form">
+        <div><h2 class="form-title">Write Your Message</h2><p class="form-sub">What do you want them to feel?</p></div>
+        <div class="field"><label class="field-lbl" for="toName">To</label><input class="field-in" id="toName" type="text" placeholder="Their name…" maxlength="40"></div>
+        <div class="field"><label class="field-lbl" for="msgText">Your message</label><textarea class="field-in" id="msgText" placeholder="I built this little world just for you…"></textarea></div>
+        <div class="field">
+          <div class="field-lbl">Mood</div>
+          <div class="mood-row" id="moodRow">
+            <button class="mood-btn on" data-mood="warm">Warm</button>
+            <button class="mood-btn" data-mood="playful">Playful</button>
+            <button class="mood-btn" data-mood="poetic">Poetic</button>
+          </div>
+        </div>
+        <button class="btn" onclick="goto(4)" style="align-self:flex-start">Preview Your Gift <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M7.5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- S4: PREVIEW -->
+  <div class="screen" id="s4">
+    <div class="prev-eyebrow">Your Gift is Ready</div>
+    <div class="gift-card">
+      <canvas id="prevCanvas" width="300" height="300" aria-hidden="true"></canvas>
+      <div class="prev-elems" id="prevElems"></div>
+      <div class="card-div"></div>
+      <div class="prev-to">A world built for</div>
+      <div class="prev-name" id="prevName">—</div>
+      <div class="prev-msg" id="prevMsgText" style="display:none"></div>
+    </div>
+    <div class="share-box" role="group" aria-label="Share link">
+      <div class="share-url" id="shareUrl" aria-live="polite">Generating link…</div>
+      <button class="copy-btn" id="copyBtn" onclick="copyLink()">Copy link</button>
+    </div>
+    <div class="prev-actions">
+      <button class="btn-ghost" onclick="restart()">Start over</button>
+      <button class="btn" onclick="sendPlanet()" id="sendBtn" style="background:linear-gradient(135deg,rgba(200,164,90,.2),rgba(200,164,90,.06))">Copy Link & Share 🔗</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const CATS=[
+  {id:'flowers',label:'🌸 Flowers',items:[{e:'🌸',n:'Cherry Blossom'},{e:'🌹',n:'Rose'},{e:'🌻',n:'Sunflower'},{e:'🌷',n:'Tulip'},{e:'🌺',n:'Hibiscus'},{e:'💐',n:'Bouquet'},{e:'🌼',n:'Daisy'},{e:'🪷',n:'Lotus'}]},
+  {id:'homes',label:'🏡 Homes',items:[{e:'🏡',n:'Cottage'},{e:'🏰',n:'Castle'},{e:'🏠',n:'Home'},{e:'⛺',n:'Tent'},{e:'🏯',n:'Temple'},{e:'🛖',n:'Hut'},{e:'⛩️',n:'Shrine'},{e:'🏗️',n:'Tower'}]},
+  {id:'animals',label:'🦋 Animals',items:[{e:'🦋',n:'Butterfly'},{e:'🐝',n:'Bee'},{e:'🦜',n:'Parrot'},{e:'🐬',n:'Dolphin'},{e:'🦩',n:'Flamingo'},{e:'🐘',n:'Elephant'},{e:'🦊',n:'Fox'},{e:'🐧',n:'Penguin'}]},
+  {id:'nature',label:'🌿 Nature',items:[{e:'🌿',n:'Fern'},{e:'🍄',n:'Mushroom'},{e:'🌊',n:'Ocean'},{e:'⛰️',n:'Mountain'},{e:'🌈',n:'Rainbow'},{e:'❄️',n:'Snowflake'},{e:'🌋',n:'Volcano'},{e:'🪨',n:'Stone'}]},
+  {id:'magic',label:'✨ Magic',items:[{e:'⭐',n:'Star'},{e:'🌙',n:'Moon'},{e:'☀️',n:'Sun'},{e:'💫',n:'Sparkle'},{e:'🔮',n:'Crystal'},{e:'🎆',n:'Firework'},{e:'🪄',n:'Wand'},{e:'🌌',n:'Galaxy'}]}
+];
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+const state={elements:[],message:{to:'',body:'',mood:'warm'},theme:'cosmos'};
+let activeCat='flowers', selectedPick=null, editingId=null, selectedElemId=null, currentStep=1;
+
+// ── SNOW GLOBE STATE ──
+let shaking = false;
+let shakeEnd = 0;
+let shakeOffsetX = 0;
+let shakeOffsetY = 0;
+const velBuf = [];
+let dragging = false;
+const dragState = { active: false, startX: 0, startY: 0, moved: false, lastX: 0 };
+const pinchState = { active: false, startDist: 0, startZoom: 1 };
+
+const snowflakes = Array.from({length: 120}, () => ({
+  x: Math.random() * innerWidth, // will be bound dynamically to canvas size
+  y: Math.random() * innerHeight,
+  r: Math.random() * 2 + 1,
+  vx: 0,
+  vy: 0,
+  opacity: Math.random() * 0.6 + 0.2,
+  wobble: Math.random() * Math.PI * 2,
+  wobbleSpeed: Math.random() * 0.05 + 0.02
+}));
+
+let globalTime = 0; // for sway animation
+
+// ── FEATURE: Atmosphere & Particles ──
+let glowPhase=0;
+const particles=[];
+
+// ── FEATURE: Zoom ──
+let zoomLevel=1.0;
+const ZOOM_MIN=0.55, ZOOM_MAX=2.0;
+
+// ── FEATURE: Tooltip ──
+let mouseCanvasPos=null, mouseOnCanvas=false;
+let tooltipElemId=null;
+
+// ── FEATURE: Keyboard ──
+let kbHintShown=false;
+
+// Reduced motion
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+const uid=()=>Math.random().toString(36).slice(2,9);
+function easeInOut(t){return t<.5?2*t*t:-1+(4-2*t)*t}
+function lerp(a,b,t){return a+(b-a)*t}
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v))}
+function save(){try{localStorage.setItem('dgp3',JSON.stringify({elements:state.elements,message:state.message}))}catch(e){}}
+function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}}
+
+function getCanvasPos(canvas,e){
+  const rect=canvas.getBoundingClientRect();
+  const src=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;
+  const width=rect.width||canvas.clientWidth||canvas.width||1;
+  const height=rect.height||canvas.clientHeight||canvas.height||1;
+  return{
+    x:((src.clientX??rect.left)-rect.left)*(canvas.width/width),
+    y:((src.clientY??rect.top)-rect.top)*(canvas.height/height)
+  };
+}
+function getTouchDist(t){const dx=t[0].clientX-t[1].clientX,dy=t[0].clientY-t[1].clientY;return Math.sqrt(dx*dx+dy*dy)}
+function getRadius(canvas){return canvas.width*0.42*zoomLevel}
+
+function playChime() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.connect(gain); gain.connect(ac.destination);
+    osc.frequency.setValueAtTime(880, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(440, ac.currentTime + 0.3);
+    gain.gain.setValueAtTime(0.15, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.4);
+    osc.start(); osc.stop(ac.currentTime + 0.4);
+  } catch(e){}
+}
+
+function burstAt(x, y, emoji) {
+  const count = 10;
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 / count) * i + Math.random() * 0.3;
+    const speed = 1.8 + Math.random() * 2.2;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1.0,
+      decay: 0.032 + Math.random() * 0.018,
+      size: 8 + Math.random() * 8,
+      emoji: Math.random() > 0.5 ? emoji : '✨',
+      rotation: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() - 0.5) * 0.15
+    });
+  }
+  playChime();
+}
+
+function triggerShake() {
+  if (shaking) return;
+  shaking = true;
+  shakeEnd = Date.now() + 2800;
+  playShakeNoise();
+  
+  // Canvas jolt effect
+  const canvases = ['buildCanvas', 'recvCanvas', 'prevCanvas'];
+  canvases.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.animate([
+      { transform: 'translate(0,0)' },
+      { transform: `translate(${(Math.random()-0.5)*10}px, ${(Math.random()-0.5)*10}px)` },
+      { transform: `translate(${(Math.random()-0.5)*10}px, ${(Math.random()-0.5)*10}px)` },
+      { transform: 'translate(0,0)' }
+    ], { duration: 150, iterations: 4 });
+  });
+
+  // Show toast hint if it's a new interaction
+  if (!localStorage.getItem('shaken')) {
+     updateHint('✨ Give it a shake!');
+     localStorage.setItem('shaken', 'true');
+  }
+}
+
+function playShakeNoise() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const bufferSize = ac.sampleRate * 0.08; // 80ms
+    const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+    const noise = ac.createBufferSource();
+    noise.buffer = buffer;
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.08, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.08);
+    noise.connect(gain); gain.connect(ac.destination);
+    noise.start();
+  } catch(e) {}
+}
+
+window.addEventListener('devicemotion', (e) => {
+  if (e.acceleration) {
+    const {x, y, z} = e.acceleration;
+    const accel = Math.sqrt(x*x + y*y + z*z);
+    if (accel > 15) triggerShake();
+  }
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) {
+    e.preventDefault();
+    triggerShake();
+  }
+});
+
+// ═══════════════════════════════════════
+// GLOBE RENDERER
+// ═══════════════════════════════════════
+function drawSnowGlobe(canvas, elements, opts={}) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height, cx = W/2, cy = H/2 - H*0.05;
+  const r = W * 0.40;
+  
+  ctx.clearRect(0, 0, W, H);
+  
+  if (shaking) {
+    ctx.save();
+    ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+  }
+
+  // Draw Base/Pedestal
+  const wTop = r * 1.6, wBot = r * 2.0, bHeight = r * 0.35;
+  const bx = cx - wTop/2, by = cy + r - 5;
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx + wTop, by);
+  ctx.lineTo(cx + wBot/2, by + bHeight);
+  ctx.lineTo(cx - wBot/2, by + bHeight);
+  ctx.closePath();
+  
+  const baseGrad = ctx.createLinearGradient(0, by, 0, by + bHeight);
+  baseGrad.addColorStop(0, '#1a1408'); baseGrad.addColorStop(1, '#0d0c07');
+  ctx.fillStyle = baseGrad; ctx.fill();
+  
+  // Gold rim
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + wTop, by);
+  ctx.strokeStyle = 'rgba(200,164,90,0.6)'; ctx.lineWidth = 3; ctx.stroke();
+
+  // Engraving
+  if (state.message.to) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(200,164,90,0.8)';
+    ctx.font = `italic 14px "Cormorant Garamond", serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(state.message.to, cx, by + bHeight/2);
+    ctx.restore();
+  }
+
+  // Draw Glass dome
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
+  const glassGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  glassGrad.addColorStop(0, 'rgba(180,210,255,0.10)');
+  glassGrad.addColorStop(1, 'rgba(100,150,220,0.25)');
+  ctx.fillStyle = glassGrad; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+  
+  // Specular reflection
+  const specGrad = ctx.createRadialGradient(cx - r*0.4, cy - r*0.4, 0, cx - r*0.4, cy - r*0.4, r*0.18);
+  specGrad.addColorStop(0, 'rgba(255,255,255,0.55)');
+  specGrad.addColorStop(1, 'transparent');
+  ctx.beginPath(); ctx.arc(cx - r*0.4, cy - r*0.4, r*0.18, 0, Math.PI*2);
+  ctx.fillStyle = specGrad; ctx.fill();
+
+  // Ground plane interior
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + r*0.65, r*0.82, r*0.18, 0, 0, Math.PI*2);
+  const grndGrad = ctx.createRadialGradient(cx, cy + r*0.65, 0, cx, cy + r*0.65, r*0.82);
+  grndGrad.addColorStop(0, 'rgba(180,220,180,0.3)');
+  grndGrad.addColorStop(1, 'rgba(100,150,100,0.1)');
+  ctx.fillStyle = grndGrad; ctx.fill();
+
+  // Map elements visually
+  const now = Date.now();
+  const projected = [];
+  
+  elements.forEach(el => {
+    // raw values saved between 0 and 1
+    const rawX = el.px!==undefined?el.px:0.5, rawY = el.py!==undefined?el.py:0.5;
+    const sx = cx + (rawX - 0.5) * (r * 2);
+    const sy = cy + (rawY - 0.5) * (r * 2);
+    // Depth Y used for drawing order
+    projected.push({ ...el, sx, sy, depthY: sy, activeScale: getPopScale(el, now) });
+  });
+
+  projected.sort((a,b) => a.depthY - b.depthY);
+
+  ctx.save();
+  // Clip drawing of elements & snow to inside dome with small padding
+  ctx.beginPath(); ctx.arc(cx, cy, r - 4, 0, Math.PI*2); ctx.clip();
+
+  projected.forEach(p => {
+    const fs = Math.round(24 * (p.scale || 1) * p.activeScale);
+    let drawX = p.sx, drawY = p.sy;
+    if (shaking) { drawX += (Math.random()-0.5)*8; drawY += (Math.random()-0.5)*8; }
+    
+    ctx.save(); ctx.translate(drawX, drawY); ctx.rotate((p.rotation||0)*Math.PI/180);
+    ctx.font = `${fs}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 6;
+    
+    const sway = Math.sin(globalTime * 0.8 + (p.swayPhase||0)) * 1.5;
+    ctx.fillText(p.emoji, sway, 0);
+    
+    if (p.id === selectedElemId) {
+      ctx.beginPath(); ctx.arc(0, -fs*0.4, fs*0.7, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(200,164,90,0.85)'; ctx.lineWidth=1.5; ctx.stroke();
+    }
+    if (p.note) {
+      ctx.beginPath(); ctx.arc(fs*0.6, -fs*0.7, 3, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(200,164,90,0.9)'; ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  if (opts.ghost && selectedPick) {
+    const fs = Math.round(24);
+    ctx.save(); ctx.globalAlpha = 0.5;
+    ctx.font = `${fs}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(selectedPick.e, opts.ghost.sx, opts.ghost.sy); ctx.restore();
+  }
+
+  // Draw Snowflakes inside clipped dome
+  snowflakes.forEach(s => {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${s.opacity})`;
+    ctx.fill();
+  });
+  
+  ctx.restore(); // restore clipping region
+
+  // Burst Particles
+  particles.forEach(p => {
+    if(p.life <= 0) return;
+    ctx.save(); ctx.globalAlpha = p.life; ctx.translate(p.x, p.y); ctx.rotate(p.rotation);
+    ctx.font = `${p.size}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(p.emoji, 0, 0); ctx.restore();
+  });
+
+  if (shaking) ctx.restore(); // restore globe frame transform
+}
+
+function getPopScale(el,now){
+  if(!el.placedAt)return 1;
+  const t=(now-el.placedAt)/360;
+  if(t>=1)return 1;
+  return 1+Math.sin(t*Math.PI)*.38*(1-t);
+}
+
+// ═══════════════════════════════════════
+// FEATURE: MINIMAP
+// ═══════════════════════════════════════
+function renderMinimap(){}
+
+
+// Minimap click — navigate
+document.addEventListener('DOMContentLoaded',()=>{
+  const mc=document.getElementById('minimap');
+  if(!mc)return;
+  mc.addEventListener('click',e=>{
+    const rect=mc.getBoundingClientRect();
+    const x=(e.clientX-rect.left)*(mc.width/rect.width);
+    const y=(e.clientY-rect.top)*(mc.height/rect.height);
+    const lon=(x/mc.width*360)-180;
+    flyToLon(lon);
+  });
+});
+
+// ═══════════════════════════════════════
+// ANIMATION LOOP
+// ═══════════════════════════════════════
+function startLoop(){
+  const canvases=[
+    {id:'heroCanvas', screen:1},
+    {id:'buildCanvas',screen:2,useGhost:true},
+    {id:'msgCanvas',  screen:3},
+    {id:'prevCanvas', screen:4},
+    {id:'recvCanvas', always:true},
+  ];
+  function loop(){
+    globalTime += 0.016;
+
+    if (shaking && Date.now() > shakeEnd) {
+      shaking = false;
+    }
+
+    const maxW = innerWidth, maxH = innerHeight;
+    const groundY = maxH / 2 + maxW*0.4*0.8; // Approximate bottom bounds for looping
+    snowflakes.forEach(s => {
+      if (shaking) {
+        s.vy = Math.random()*4 - 2;
+        s.vx = Math.random()*4 - 2;
+      } else {
+        s.vy = 0.15 + Math.random() * 0.25;
+        s.vx = Math.sin(s.wobble) * 0.3;
+        s.wobble += s.wobbleSpeed;
+      }
+      s.x += s.vx; s.y += s.vy;
+      if (s.y > groundY + 50) {
+        s.y = -20;
+        s.x = Math.random() * maxW;
+      }
+    });
+
+    // ── FEATURE: Glow & Particles ──
+    glowPhase += 0.018;
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy;
+      p.vy += 0.06; // gravity
+      p.life -= p.decay;
+      p.rotation += p.rotSpeed;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    canvases.forEach(({id,screen,useGhost,always})=>{
+      if(!always&&screen&&currentStep!==screen)return;
+      const c=document.getElementById(id);
+      if(!c)return;
+      const opts=useGhost&&ghostPos?{ghost:ghostPos}:{};
+      drawSnowGlobe(c, state.elements, opts);
+    });
+
+    // ── FEATURE: Tooltip ──
+    updateTooltip();
+    // Update aria-label
+    updateAriaLabel();
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+// ═══════════════════════════════════════
+// FEATURE: TOOLTIP
+// ═══════════════════════════════════════
+let ghostPos=null;
+
+function updateTooltip(){
+  const canvas=document.getElementById('buildCanvas') || document.getElementById('recvCanvas');
+  if(!canvas||currentStep!==2||!mouseOnCanvas||!mouseCanvasPos)return;
+  const {cx, cy, r} = getGlobeMetrics(canvas);
+
+  let closest=null, closestP=null, minDist=24;
+
+  state.elements.forEach(el=>{
+    const sx = cx + (el.px - 0.5) * (r * 2);
+    const sy = cy + (el.py - 0.5) * (r * 2);
+    const dx=sx-mouseCanvasPos.x, dy=sy-mouseCanvasPos.y;
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d<minDist){minDist=d;closest=el;closestP={x:sx, y:sy};}
+  });
+
+  const tip=document.getElementById('tooltip');
+  if(closest&&closest.id!==selectedElemId){
+    const rect=canvas.getBoundingClientRect();
+    const cssX=closestP.x*(rect.width/canvas.width);
+    const cssY=closestP.y*(rect.height/canvas.height);
+    tip.style.left=cssX+'px'; tip.style.top=cssY+'px';
+    document.getElementById('ttName').textContent=closest.label||closest.emoji;
+    const noteEl=document.getElementById('ttNote');
+    if(closest.note){noteEl.textContent=closest.note.length>55?closest.note.slice(0,55)+'…':closest.note;noteEl.style.display='block'}
+    else{noteEl.style.display='none'}
+    tip.classList.add('show');
+    tooltipElemId=closest.id;
+  } else {
+    tip.classList.remove('show');
+    tooltipElemId=null;
+  }
+}
+
+function hideTooltip(){
+  const tip=document.getElementById('tooltip');
+  if(tip)tip.classList.remove('show');
+  tooltipElemId=null;
+}
+
+// ═══════════════════════════════════════
+// FEATURE: DRAG + INERTIA INTERACTION
+// ═══════════════════════════════════════
+function initInteraction(){
+  const canvas=document.getElementById('buildCanvas');
+  if(!canvas)return;
+
+  function beginDrag(startClientX,startClientY){
+    dragState.active=true;
+    dragState.moved=false;
+    dragState.startX=startClientX;
+    dragState.startY=startClientY;
+    dragState.lastX=startClientX;
+    dragState.startRotY=sceneAngle;
+    velBuf.length=0;
+    canvas.classList.remove('grab');
+    canvas.classList.add('grabbing');
+  }
+
+  function updateGhostAt(canvasX,canvasY){
+    mouseCanvasPos={x:canvasX,y:canvasY}; mouseOnCanvas=true;
+    const {cx, cy, r} = getGlobeMetrics(canvas);
+    const dx = canvasX - cx, dy = canvasY - cy;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+
+    if (dist <= r * 0.85) {
+      const px = (canvasX - cx) / (r * 2) + 0.5;
+      const py = (canvasY - cy) / (r * 2) + 0.5;
+      ghostPos = {sx: canvasX, sy: canvasY, px, py};
+    } else ghostPos=null;
+    
+    updateZones(ghostPos);
+  }
+
+  function updateZones(ghost) {
+    const hint = document.getElementById('globeHint');
+    if (!selectedPick || !ghost) {
+      if(!selectedPick && hint && hint.innerText.includes('ZONE')) hint.textContent = 'Select an element to place';
+      return;
+    }
+    const zone = ghost.py > 0.65 ? 'GROUND' : 'FLOAT';
+    if(hint) hint.textContent = `Placement Zone: [ ${zone} ]`;
+  }
+
+  function updateDrag(clientX,clientY){
+    const {x,y}=getCanvasPos(canvas,{clientX,clientY});
+    updateGhostAt(x,y);
+    if(!dragState.active)return;
+    const dx=clientX-dragState.startX;
+    const dy=clientY-dragState.startY;
+    if(Math.abs(dx)>4||Math.abs(dy)>4)dragState.moved=true;
+  }
+
+  function endDrag(pos,allowClick){
+    canvas.classList.remove('grabbing');
+    canvas.classList.add('grab');
+    if(!dragState.active)return;
+    const wasMoved=dragState.moved;
+    dragState.active=false;
+    dragState.moved=false;
+    if(allowClick && !wasMoved && pos){
+      handleGlobeClick(pos.x,pos.y);
+    }
+  }
+
+  function cancelHover(){
+    mouseOnCanvas=false;
+    ghostPos=null;
+    hideTooltip();
+    canvas.classList.remove('grabbing','grab');
+  }
+
+  function onMouseMove(e){
+    updateDrag(e.clientX,e.clientY);
+  }
+
+  function onMouseUp(e){
+    const pos=getCanvasPos(canvas,e);
+    const rect=canvas.getBoundingClientRect();
+    const inside=e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;
+    endDrag(pos,inside);
+  }
+
+  canvas.addEventListener('mousemove',onMouseMove);
+  window.addEventListener('mousemove',e=>{
+    if(dragState.active)updateDrag(e.clientX,e.clientY);
+  });
+
+  canvas.addEventListener('mousedown',e=>{
+    e.preventDefault();
+    canvas.focus({preventScroll:true});
+    beginDrag(e.clientX,e.clientY);
+  });
+
+  window.addEventListener('mouseup',onMouseUp);
+
+  canvas.addEventListener('mouseleave',cancelHover);
+  canvas.addEventListener('mouseenter',()=>canvas.classList.add('grab'));
+  window.addEventListener('blur',()=>{
+    endDrag(null,false);
+    cancelHover();
+  });
+
+  // ── FEATURE: Scroll wheel zoom ──
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const delta=e.deltaY>0?-0.09:0.09;
+    adjustZoom(delta);
+  },{passive:false});
+
+  // ── FEATURE: Touch / Pinch ──
+  canvas.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    if(e.touches.length===1){
+      beginDrag(e.touches[0].clientX,e.touches[0].clientY);
+      pinchState.active=false;
+      const {x,y}=getCanvasPos(canvas,e);
+      updateGhostAt(x,y);
+    } else if(e.touches.length===2){
+      endDrag(null,false);
+      pinchState.active=true;
+      pinchState.startDist=getTouchDist(e.touches);
+      pinchState.startZoom=zoomLevel;
+    }
+  },{passive:false});
+
+  canvas.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    if(e.touches.length===1&&dragState.active&&!pinchState.active){
+      updateDrag(e.touches[0].clientX,e.touches[0].clientY);
+    } else if(e.touches.length===2&&pinchState.active){
+      const newDist=getTouchDist(e.touches);
+      zoomLevel=clamp(pinchState.startZoom*(newDist/pinchState.startDist),ZOOM_MIN,ZOOM_MAX);
+      updateZoomUI();
+    }
+  },{passive:false});
+
+  canvas.addEventListener('touchend',e=>{
+    e.preventDefault();
+    if(e.touches.length===0){
+      const pos=getCanvasPos(canvas,e);
+      const wasPinching=pinchState.active;
+      pinchState.active=false;
+      endDrag(pos,!wasPinching);
+      ghostPos=null;
+      mouseOnCanvas=false;
+    } else if(e.touches.length===1){
+      pinchState.active=false;
+      beginDrag(e.touches[0].clientX,e.touches[0].clientY);
+    }
+  },{passive:false});
+
+  canvas.addEventListener('touchcancel',e=>{
+    e.preventDefault();
+    pinchState.active=false;
+    endDrag(null,false);
+    cancelHover();
+  },{passive:false});
+
+  // ── FEATURE: Keyboard navigation ──
+  canvas.addEventListener('focus',()=>canvas.classList.add('grab'));
+  canvas.addEventListener('blur',()=>{canvas.classList.remove('grab');hideTooltip()});
+}
+
+function initReceivedInteraction(){
+  const canvas=document.getElementById('recvCanvas');
+  if(!canvas)return;
+
+  function beginDrag(clientX,clientY){
+    dragState.active=true;
+    dragState.moved=false;
+    dragState.startX=clientX;
+    dragState.startY=clientY;
+    dragState.lastX=clientX;
+    velBuf.length=0;
+    canvas.classList.add('grabbing');
+  }
+
+  function updateDrag(clientX,clientY){
+    if(!dragState.active)return;
+    const dx=clientX-dragState.startX;
+    const dy=clientY-dragState.startY;
+    if(Math.abs(dx)>4||Math.abs(dy)>4)dragState.moved=true;
+  }
+
+  function endDrag(pos, allowClick){
+    canvas.classList.remove('grabbing');
+    if(!dragState.active)return;
+    const wasMoved=dragState.moved;
+    dragState.active=false;
+    dragState.moved=false;
+    if(allowClick && !wasMoved && pos){
+      handleGlobeClick(pos.x, pos.y);
+    }
+  }
+
+  canvas.addEventListener('mousedown',e=>{
+    e.preventDefault();
+    canvas.focus({preventScroll:true});
+    beginDrag(e.clientX,e.clientY);
+  });
+
+  window.addEventListener('mousemove',e=>{
+    if(document.getElementById('received').classList.contains('show')&&dragState.active){
+      updateDrag(e.clientX,e.clientY);
+    }
+  });
+
+  window.addEventListener('mouseup',e=>{
+    const pos = getCanvasPos(canvas, e);
+    const rect = canvas.getBoundingClientRect();
+    const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+    if(document.getElementById('received').classList.contains('show'))endDrag(pos, inside);
+  });
+
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();
+    adjustZoom(e.deltaY>0?-0.09:0.09);
+  },{passive:false});
+
+  canvas.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    if(e.touches.length===1){
+      beginDrag(e.touches[0].clientX,e.touches[0].clientY);
+      pinchState.active=false;
+    } else if(e.touches.length===2){
+      endDrag();
+      pinchState.active=true;
+      pinchState.startDist=getTouchDist(e.touches);
+      pinchState.startZoom=zoomLevel;
+    }
+  },{passive:false});
+
+  canvas.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    if(e.touches.length===1&&dragState.active&&!pinchState.active){
+      updateDrag(e.touches[0].clientX,e.touches[0].clientY);
+    } else if(e.touches.length===2&&pinchState.active){
+      const newDist=getTouchDist(e.touches);
+      zoomLevel=clamp(pinchState.startZoom*(newDist/pinchState.startDist),ZOOM_MIN,ZOOM_MAX);
+      updateZoomUI();
+    }
+  },{passive:false});
+
+  canvas.addEventListener('touchend',e=>{
+    e.preventDefault();
+    if(e.touches.length===0){
+      const wasPinching=pinchState.active;
+      pinchState.active=false;
+      if(!wasPinching)endDrag();
+    } else if(e.touches.length===1){
+      pinchState.active=false;
+      beginDrag(e.touches[0].clientX,e.touches[0].clientY);
+    }
+  },{passive:false});
+
+  canvas.addEventListener('touchcancel',e=>{
+    e.preventDefault();
+    pinchState.active=false;
+    endDrag();
+  },{passive:false});
+
+  canvas.addEventListener('blur',()=>canvas.classList.remove('grabbing'));
+}
+
+// ═══════════════════════════════════════
+// FEATURE: KEYBOARD NAVIGATION
+// ═══════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(currentStep!==2)return;
+  const tag=document.activeElement.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+
+  let handled=true;
+  switch(e.key){
+    case 'ArrowLeft':  sceneAngle-=0.05; sceneVelocity.y=0; flyAnim=null; break;
+    case 'ArrowRight': sceneAngle+=0.05; sceneVelocity.y=0; flyAnim=null; break;
+    case 'Tab':        cycleSelectedElement(e.shiftKey?-1:1); break;
+    case 'Enter':      if(selectedElemId){const el=state.elements.find(x=>x.id===selectedElemId);if(el)openEditor(el)} break;
+    case 'Delete': case 'Backspace': if(editingId)deleteEditing(); else if(selectedElemId){state.elements=state.elements.filter(x=>x.id!==selectedElemId);selectedElemId=null;renderChips();updateCount();save()} break;
+    case 'Escape':     closeEditor();selectedPick=null;selectedElemId=null;renderElemGrid();updateHint('');break;
+    case '+': case '=': adjustZoom(.15); break;
+    case '-':           adjustZoom(-.15); break;
+    case '0':           zoomLevel=1; updateZoomUI(); break;
+    default: handled=false;
+  }
+  if(handled){
+    e.preventDefault();
+    // Show keyboard hints
+    if(!kbHintShown){kbHintShown=true;showKbHint()}
+  }
+});
+
+function showKbHint(){
+  const h=document.getElementById('kbHint');
+  h.classList.add('show');
+  setTimeout(()=>h.classList.remove('show'),3200);
+}
+
+function cycleSelectedElement(dir){
+  if(!state.elements.length)return;
+  const ids=state.elements.map(e=>e.id);
+  let idx=ids.indexOf(selectedElemId);
+  idx=(idx+dir+ids.length)%ids.length;
+  selectedElemId=ids[idx];
+  const el=state.elements[idx];
+  renderChips();
+  // Fly to it
+  flyToElement(el);
+}
+
+// ═══════════════════════════════════════
+// FEATURE: ZOOM
+// ═══════════════════════════════════════
+function adjustZoom(delta){
+  zoomLevel=clamp(zoomLevel+delta,ZOOM_MIN,ZOOM_MAX);
+  updateZoomUI();
+}
+
+function updateZoomUI(){
+  const el=document.getElementById('zoomVal');
+  if(el)el.textContent=zoomLevel.toFixed(1)+'×';
+}
+
+// ═══════════════════════════════════════
+// FEATURE: FLY-TO
+// ═══════════════════════════════════════
+function flyToElement(elem){
+  selectedElemId=elem.id;
+  renderChips();
+}
+
+// ═══════════════════════════════════════
+// FEATURE: SCREENSHOT / EXPORT
+// ═══════════════════════════════════════
+async function takeScreenshot(){
+  const canvas=document.getElementById('buildCanvas');
+  // Render one clean frame
+  drawDiorama(canvas, state.elements, {});
+  const dataURL=canvas.toDataURL('image/png');
+
+  // Try Web Share API first (mobile)
+  if(navigator.canShare){
+    try{
+      const res=await fetch(dataURL);
+      const blob=await res.blob();
+      const file=new File([blob],`planet-for-${state.message.to || 'someone'}.png`,{type:'image/png'});
+      if(navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'My DG Planet'});
+        return;
+      }
+    }catch(err){}
+  }
+  // Fallback: direct download
+  const a=document.createElement('a');
+  a.download=`planet-for-${state.message.to || 'someone'}.png`; a.href=dataURL; a.click();
+
+  // Brief visual feedback
+  const btn=document.querySelector('[onclick="takeScreenshot()"]');
+  if(btn){const orig=btn.innerHTML;btn.innerHTML='<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 7l3 3 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>';setTimeout(()=>btn.innerHTML=orig,1200)}
+}
+
+// ═══════════════════════════════════════
+// ARIA LABEL
+// ═══════════════════════════════════════
+const updateAriaLabel=debounce(()=>{
+  const canvas=document.getElementById('buildCanvas');
+  if(!canvas||currentStep!==2)return;
+  const ang=Math.round((sceneAngle * 180 / Math.PI) % 360);
+  const n=state.elements.length;
+  canvas.setAttribute('aria-label',`Interactive diorama${n>0?` with ${n} element${n!==1?'s':''}`:''}, viewing angle ${ang}°. Drag to rotate scroll to zoom, Tab to cycle elements.`);
+},500);
+
+// ═══════════════════════════════════════
+// CLICK HANDLER
+// ═══════════════════════════════════════
+function getGlobeMetrics(canvas) {
+  const W = canvas.width, H = canvas.height;
+  return { cx: W/2, cy: H/2 - H*0.05, r: W * 0.40 };
+}
+
+function handleGlobeClick(canvasX,canvasY){
+  const canvas = document.getElementById('buildCanvas') || document.getElementById('recvCanvas');
+  const {cx, cy, r} = getGlobeMetrics(canvas);
+  const hitR = 24;
+
+  // Check clicks on elements for editing
+  let closest=null, minD=hitR, closestP=null;
+  state.elements.forEach(el=>{
+    const sx = cx + (el.px - 0.5) * (r * 2);
+    const sy = cy + (el.py - 0.5) * (r * 2);
+    const dx = sx - canvasX, dy = sy - canvasY;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    if(d < minD){minD=d; closest=el; closestP={x:sx, y:sy}}
+  });
+
+  if(closest){
+    burstAt(closestP.x, closestP.y, closest.emoji);
+    selectedElemId=closest.id;
+    openEditor(closest);
+    renderChips();
+    return;
+  }
+
+  // Check dome hit for shake or placement
+  const dx = canvasX - cx, dy = canvasY - cy;
+  const dist = Math.sqrt(dx*dx+dy*dy);
+  
+  if (dist > r) return;
+
+  if (!selectedPick) {
+    triggerShake();
+    return;
+  }
+
+  if (dist > r * 0.85) return; // Pad placement zone slightly
+
+  const npx = (canvasX - cx) / (r * 2) + 0.5;
+  const npy = (canvasY - cy) / (r * 2) + 0.5;
+
+  const newElem={id:uid(),type:selectedPick.type,emoji:selectedPick.e,label:selectedPick.n,px:npx,py:npy,scale:1,rotation:0,note:'',placedAt:Date.now(), swayPhase: Math.random() * Math.PI * 2};
+  state.elements.push(newElem);
+  selectedElemId=newElem.id;
+  updateHint('✓ Placed! Click to edit or shake to watch snow');
+  renderChips(); updateCount(); save();
+  openEditor(newElem);
+}
+
+function updateHint(text){
+  const h=document.getElementById('globeHint');
+  if(!h)return;
+  h.textContent=text||'';
+  clearTimeout(h._t);
+  if(text)h._t=setTimeout(()=>h.textContent=selectedPick?`Click to place ${selectedPick.e}`:'Select an element to place',2400);
+}
+
+// ═══════════════════════════════════════
+// PICKER UI
+// ═══════════════════════════════════════
+function renderCatPills(){
+  document.getElementById('catPills').innerHTML=CATS.map(c=>
+    `<button class="pill${c.id===activeCat?' on':''}" role="tab" aria-selected="${c.id===activeCat}" onclick="switchCat('${c.id}')">${c.label}</button>`
+  ).join('');
+}
+
+function renderElemGrid(){
+  const cat=CATS.find(c=>c.id===activeCat);
+  document.getElementById('elemGrid').innerHTML=cat.items.map(it=>
+    `<div class="ecard${selectedPick&&selectedPick.e===it.e?' active-pick':''}" role="listitem" tabindex="0"
+      onclick="pickElem('${it.e}','${it.n}','${activeCat}')"
+      onkeydown="if(event.key==='Enter'||event.key===' ')pickElem('${it.e}','${it.n}','${activeCat}')">
+      <div class="ecard-icon">${it.e}</div>
+      <div class="ecard-name">${it.n}</div>
+    </div>`
+  ).join('');
+}
+
+function switchCat(id){activeCat=id;renderCatPills();renderElemGrid()}
+
+function pickElem(emoji,name,type){
+  if(selectedPick&&selectedPick.e===emoji){
+    selectedPick=null;
+    document.getElementById('globeHint').textContent='Select an element to place';
+  } else {
+    selectedPick={e:emoji,n:name,type};
+    updateHint(`Click the globe to place ${emoji}`);
+    closeEditor();
+  }
+  renderElemGrid();
+}
+
+function renderChips(){
+  const el=state.elements;
+  const chips=document.getElementById('chips');
+  if(!el.length){chips.innerHTML='<span class="chips-empty">Your elements will appear here</span>';document.getElementById('clearBtn').style.display='none';return}
+  document.getElementById('clearBtn').style.display='flex';
+  chips.innerHTML=el.map(e=>`<div class="chip${e.id===selectedElemId?' sel-chip':''}" onclick="chipClick('${e.id}')" role="button" aria-label="Edit ${e.label}">${e.emoji}</div>`).join('');
+}
+
+function chipClick(id){
+  const el=state.elements.find(e=>e.id===id);
+  if(!el)return;
+  flyToElement(el);
+  setTimeout(()=>openEditor(el),reducedMotion?0:350);
+  renderChips();
+}
+
+function updateCount(){
+  document.getElementById('cnt').textContent=state.elements.length;
+  const pickerInner = document.querySelector('.picker-inner');
+  if(state.elements.length>=30){
+    pickerInner.style.opacity='0.4';
+    pickerInner.style.pointerEvents='none';
+  } else {
+    pickerInner.style.opacity='1';
+    pickerInner.style.pointerEvents='auto';
+  }
+  const emptyHint = document.getElementById('globeEmptyHint');
+  if(emptyHint) emptyHint.style.display = state.elements.length === 0 ? 'block' : 'none';
+}
+function clearAll(){state.elements=[];closeEditor();selectedElemId=null;renderChips();updateCount();save()}
+
+// ═══════════════════════════════════════
+// ELEMENT EDITOR
+// ═══════════════════════════════════════
+function openEditor(elem){
+  editingId=elem.id;
+  document.getElementById('epEmoji').textContent=elem.emoji;
+  document.getElementById('epName').textContent=elem.label;
+  document.getElementById('epScale').value=elem.scale||1;
+  document.getElementById('epScaleVal').textContent=(elem.scale||1).toFixed(1)+'×';
+  document.getElementById('epRot').value=elem.rotation||0;
+  document.getElementById('epRotVal').textContent=(elem.rotation||0)+'°';
+  document.getElementById('epNote').value=elem.note||'';
+  document.getElementById('editorPanel').classList.add('open');
+  document.getElementById('editorPanel').setAttribute('aria-hidden','false');
+}
+
+function closeEditor(){
+  document.getElementById('editorPanel').classList.remove('open');
+  document.getElementById('editorPanel').setAttribute('aria-hidden','true');
+  editingId=null;
+}
+
+function updateElem(key,val){
+  if(!editingId)return;
+  const el=state.elements.find(e=>e.id===editingId);
+  if(!el)return;
+  el[key]=val;
+  if(key==='scale')document.getElementById('epScaleVal').textContent=val.toFixed(1)+'×';
+  if(key==='rotation')document.getElementById('epRotVal').textContent=val+'°';
+  save();
+}
+
+function deleteEditing(){
+  if(!editingId&&!selectedElemId)return;
+  const id=editingId||selectedElemId;
+  state.elements=state.elements.filter(e=>e.id!==id);
+  closeEditor(); selectedElemId=null;
+  renderChips(); updateCount(); save();
+}
+
+// Mood
+document.querySelectorAll('[data-mood]').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('[data-mood]').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  state.message.mood=btn.dataset.mood;
+}));
+
+// ═══════════════════════════════════════
+// WIZARD NAVIGATION
+// ═══════════════════════════════════════
+function goto(step){
+  if(step===3 && state.elements.length===0){
+    updateHint('Place at least one element on your planet first!');
+    return;
+  }
+  document.getElementById('s'+currentStep).classList.remove('active');
+  document.getElementById('s'+currentStep).removeAttribute('role');
+  currentStep=step;
+  document.getElementById('s'+step).classList.add('active');
+  document.getElementById('s'+step).setAttribute('role', 'main');
+  for(let i=1;i<=4;i++){const d=document.getElementById('d'+i);d.className='sdot';if(i<step)d.classList.add('done');if(i===step)d.classList.add('active')}
+  document.getElementById('backBtn').style.display=step>1?'flex':'none';
+  if(step===3)syncMsgScreen();
+  if(step===4)syncPreviewScreen();
+}
+function goBack(){if(currentStep>1)goto(currentStep-1)}
+
+function syncMsgScreen(){
+  document.getElementById('msgElemPrev').textContent=state.elements.map(e=>e.emoji).join(' ')||'No elements yet';
+}
+
+function syncPreviewScreen(){
+  const name=document.getElementById('toName').value.trim();
+  const msg=document.getElementById('msgText').value.trim();
+  state.message.to=name; state.message.body=msg;
+  document.getElementById('prevName').textContent=name||'—';
+  const msgEl=document.getElementById('prevMsgText');
+  if(msg){msgEl.textContent=`"${msg}"`;msgEl.style.display='block'}else msgEl.style.display='none';
+  document.getElementById('prevElems').innerHTML=state.elements.map(e=>`<span>${e.emoji}</span>`).join('');
+  generateShareLink();
+}
+
+// ═══════════════════════════════════════
+// URL SHARING
+// ═══════════════════════════════════════
+function generateShareLink(){
+  const urlEl=document.getElementById('shareUrl');
+  const copyBtn=document.getElementById('copyBtn');
+  try{
+    const payload={v:3,elements:state.elements.map(e=>({id:e.id,type:e.type,emoji:e.emoji,label:e.label,px:Math.round(e.px*1000)/1000,py:Math.round(e.py*1000)/1000,scale:e.scale,rotation:e.rotation,note:e.note||''})),message:state.message};
+    const compressed=LZString.compressToEncodedURIComponent(JSON.stringify(payload));
+    const url=location.origin+location.pathname+'#'+compressed;
+    urlEl.textContent=url; urlEl.dataset.url=url;
+    copyBtn.textContent='Copy link'; copyBtn.classList.remove('copied');
+  }catch(e){urlEl.textContent='Could not generate link'}
+}
+
+function copyLink(){
+  const url=document.getElementById('shareUrl').dataset.url;
+  if(!url)return;
+  navigator.clipboard.writeText(url).then(()=>{
+    const btn=document.getElementById('copyBtn');
+    btn.textContent='Copied ✓'; btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='Copy link';btn.classList.remove('copied')},2500);
+  });
+}
+
+function loadFromHash(hash){
+  try{
+    const p=JSON.parse(LZString.decompressFromEncodedURIComponent(hash));
+    if(!p||!p.v)return false;
+    state.elements=(p.elements||[]).map(e => ({
+       ...e,
+       px: e.px !== undefined ? e.px : (e.x !== undefined ? e.x : 0.5), 
+       py: e.py !== undefined ? e.py : (e.y !== undefined ? e.y : 0.5),
+       swayPhase: Math.random() * Math.PI * 2
+    }));
+    state.message=p.message||state.message;
+    return true;
+  }catch(e){return false}
+}
+
+// ═══════════════════════════════════════
+// RECEIVED VIEW
+// ═══════════════════════════════════════
+function addReaction(emoji) {
+  const px = 0.5 + (Math.random()-0.5)*0.6;
+  const py = 0.65; // On the ground
+  const reactElem = { 
+    id: uid(), emoji, px, py, 
+    isReaction: true, scale: 1.2, rotation: 0, life: 1.0, placedAt: Date.now(),
+    swayPhase: Math.random() * Math.PI * 2
+  };
+  state.elements.push(reactElem);
+  
+  const rCanvas = document.getElementById('recvCanvas');
+  const {cx, cy, r} = getGlobeMetrics(rCanvas);
+  const sx = cx + (px - 0.5) * (r * 2);
+  const sy = cy + (py - 0.5) * (r * 2);
+
+  burstAt(sx, sy, emoji);
+
+  const lbl = document.getElementById('rbLabel');
+  if(lbl) {
+    lbl.textContent = `${emoji} You reacted!`;
+    lbl.style.color = 'var(--white)';
+  }
+  document.querySelectorAll('.rb-btn').forEach(btn => btn.disabled = true);
+}
+
+function playMusicBoxChime() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    // Synthetic reverb
+    const len = ac.sampleRate * 2.0;
+    const ir = ac.createBuffer(2, len, ac.sampleRate);
+    for(let c=0;c<2;c++){
+      const ch = ir.getChannelData(c);
+      for(let i=0;i<len;i++) ch[i] = (Math.random()*2-1)*Math.pow(1-i/len, 5);
+    }
+    const conv = ac.createConvolver(); conv.buffer = ir;
+    const master = ac.createGain(); master.gain.value = 0.5;
+    conv.connect(master); master.connect(ac.destination);
+
+    const notes = [523.25, 659.25, 783.99, 987.77]; // C5, E5, G5, B5
+    
+    notes.forEach((freq, idx) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.connect(gain);
+      gain.connect(conv);
+      gain.connect(ac.destination); // Mix dry + wet
+      
+      const startTime = ac.currentTime + (idx * 0.3);
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.08, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.2);
+      
+      osc.start(startTime);
+      osc.stop(startTime + 1.2);
+    });
+  } catch(e) {}
+}
+
+function showReceivedView(){
+  document.getElementById('appShell').style.display='none';
+  const v=document.getElementById('received'); v.classList.add('show'); v.setAttribute('role', 'main'); document.getElementById('s4').removeAttribute('role');
+  
+  const{to,body,from}=state.message;
+  const nameEl=document.getElementById('recvName');
+  nameEl.textContent=to||'You';
+  nameEl.style.opacity = '0';
+  
+  const msgEl=document.getElementById('recvMsg');
+  msgEl.textContent=body?`"${body}"`:'' ;
+  msgEl.style.opacity = '0';
+  
+  document.getElementById('recvFrom').textContent=from?`— with love from ${from}`:'';
+  
+  const rCard = document.getElementById('recvCard');
+  rCard.style.transition = 'transform 1.2s cubic-bezier(0.19, 1, 0.22, 1), filter 1.2s ease-out';
+  rCard.style.transform = 'scale(0.1)';
+  rCard.style.filter = 'blur(10px)';
+  
+  requestAnimationFrame(() => {
+    rCard.style.transform = 'scale(1)';
+    rCard.style.filter = 'blur(0px)';
+  });
+
+  setTimeout(() => triggerShake(), 1000);
+
+  setTimeout(() => nameEl.style.opacity = '1', 2000);
+  setTimeout(() => msgEl.style.opacity = '1', 2500);
+  
+  setTimeout(() => {
+    const hint = document.getElementById('shakeHint');
+    if(hint) hint.classList.add('hint-pulse');
+  }, 3000);
+}
+
+function startFresh(){
+  history.replaceState(null,'',location.pathname);
+  state.elements=[]; state.message={to:'',body:'',mood:'warm'};
+  document.getElementById('received').classList.remove('show');
+  document.getElementById('appShell').style.display='flex';
+}
+
+// ═══════════════════════════════════════
+// SEND PLANET
+// ═══════════════════════════════════════
+function sendPlanet(){
+  launchConfetti();
+  const url=document.getElementById('shareUrl').dataset.url;
+  if(url) navigator.clipboard.writeText(url);
+  const btn = document.getElementById('sendBtn');
+  if(btn){
+    const orig = btn.innerHTML;
+    btn.innerHTML = '✓ Copied!';
+    setTimeout(()=>btn.innerHTML=orig, 2000);
+  }
+}
+
+function launchConfetti(){
+  const cols=['#c8a45a','#e8c97a','#d890b4','#78c0f4','#9ae0b0','#f5c878','#ffffff'];
+  for(let i=0;i<90;i++){
+    const el=document.createElement('div'); el.className='cp';
+    const w=Math.random()*9+3, h=Math.random()*9+3;
+    el.style.cssText=`width:${w}px;height:${h}px;border-radius:${Math.random()>.5?'50%':'2px'};background:${cols[Math.floor(Math.random()*cols.length)]};left:${Math.random()*100}vw;top:-10px`;
+    document.body.appendChild(el);
+    el.animate([{transform:`translate(0,0) rotate(0deg)`,opacity:.9},{transform:`translate(${(Math.random()-.5)*250}px,95vh) rotate(${Math.random()*720-360}deg)`,opacity:0}],{duration:1700+Math.random()*1400,easing:'cubic-bezier(.25,.46,.45,.94)'}).onfinish=()=>el.remove();
+  }
+}
+
+function restart(){
+  state.elements=[]; state.message={to:'',body:'',mood:'warm'};
+  selectedPick=null; editingId=null; selectedElemId=null;
+  zoomLevel=1; flyAnim=null; sceneVelocity.y=0; sceneAngle=0;
+  document.getElementById('toName').value=''; document.getElementById('msgText').value='';
+  closeEditor(); renderCatPills(); renderElemGrid(); renderChips(); updateCount(); updateZoomUI();
+  history.replaceState(null,'',location.pathname);
+  if(!document.getElementById('prevCanvas'))location.reload(); else goto(1);
+}
+
+// ═══════════════════════════════════════
+// STARFIELD
+// ═══════════════════════════════════════
+(function(){
+  const c=document.getElementById('stars'),ctx=c.getContext('2d');
+  function resize(){c.width=innerWidth;c.height=innerHeight}
+  resize(); addEventListener('resize',resize);
+  const stars=Array.from({length:260},(_, i)=>{
+    const isSnow = i < 78; // 30% of 260
+    return {
+      x:Math.random(),y:Math.random(),
+      r: isSnow ? Math.random()*1.5 + 1.0 : Math.random()*1.1+.15,
+      o: isSnow ? Math.random()*0.4 + 0.2 : Math.random()*.6+.1,
+      s: isSnow ? Math.random()*0.002 + 0.001 : Math.random()*.018+.004,
+      p: Math.random()*Math.PI*2,
+      isSnow
+    }
+  });
+  let t=0;
+  (function draw(){ctx.clearRect(0,0,c.width,c.height);t+=.016;
+    stars.forEach(s=>{
+      if (s.isSnow) {
+        s.y += s.s * 10;
+        s.x += Math.sin(t + s.p) * 0.0005;
+        if (s.y > 1) { s.y = -0.05; s.x = Math.random(); }
+        ctx.beginPath(); ctx.arc(s.x*c.width,s.y*c.height,s.r,0,Math.PI*2); ctx.fillStyle=`rgba(255,255,255,${s.o})`; ctx.fill();
+      } else {
+        const op=s.o*(.7+.3*Math.sin(t*s.s*60+s.p));ctx.beginPath();ctx.arc(s.x*c.width,s.y*c.height,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${op})`;ctx.fill()
+      }
+    });
+  requestAnimationFrame(draw)})();
+})();
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+window.addEventListener('load',()=>{
+  const hash=location.hash.slice(1);
+  if(hash.length>20&&loadFromHash(hash)){showReceivedView();initReceivedInteraction();startLoop();return}
+  try{
+    const s=JSON.parse(localStorage.getItem('dgp3')||'null');
+    if(s&&s.elements){
+      state.elements=s.elements.map(e => ({
+        ...e,
+        px: e.px !== undefined ? e.px : (e.x !== undefined ? e.x : Math.random()*0.6+0.2), 
+        py: e.py !== undefined ? e.py : (e.y !== undefined ? e.y : Math.random()*0.6+0.2),
+        swayPhase: e.swayPhase || Math.random() * Math.PI * 2
+      }));
+      state.message=s.message||state.message;
+    }
+  }catch(e){}
+
+  renderCatPills(); renderElemGrid(); renderChips(); updateCount(); updateZoomUI();
+
+  // Init editor as hidden
+  document.getElementById('editorPanel').setAttribute('aria-hidden','true');
+
+  initInteraction();
+  initReceivedInteraction();
+  startLoop();
+});
+</script>
+</body>
+</html>

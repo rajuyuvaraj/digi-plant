@@ -1,0 +1,15 @@
+# Operating System Files
+*.DS_Store
+Thumbs.db
+db.properties
+my-planet.png
+planet-for-*.png
+
+# IDE and Editor Files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
